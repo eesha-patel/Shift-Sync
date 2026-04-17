@@ -1,0 +1,28 @@
+package com.lti.shiftsync.ui.theme
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
+// Use these in ALL screens instead of
+// hardcoded Navy, NavyLight, TextPrimary etc
+// They switch automatically with theme
+
+val appBackground: Color
+    @Composable get() = if (ThemeState.isDark)
+        Navy else LightBackground
+
+val appSurface: Color
+    @Composable get() = if (ThemeState.isDark)
+        NavyLight else LightSurface
+
+val appBorder: Color
+    @Composable get() = if (ThemeState.isDark)
+        NavyLight else LightBorder
+
+val appTextPrimary: Color
+    @Composable get() = if (ThemeState.isDark)
+        TextPrimary else LightTextPrimary
+
+val appTextMuted: Color
+    @Composable get() = if (ThemeState.isDark)
+        TextMuted else LightTextMuted

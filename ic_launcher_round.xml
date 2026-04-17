@@ -1,0 +1,87 @@
+package com.lti.shiftsync.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lti.shiftsync.ui.theme.*
+
+// Shift color badge — used in HomeScreen
+// and RequestFormScreen
+@Composable
+fun ShiftBadge(shift: String) {
+    val color = when (shift) {
+        "Morning"   -> ShiftMorning
+        "Afternoon" -> ShiftAfternoon
+        "Night"     -> ShiftNight
+        else        -> TextMuted
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(color.copy(alpha = 0.18f))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = shift,
+            color = color,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+// Status badge — used in HomeScreen
+@Composable
+fun StatusBadge(status: String) {
+    val bgColor = when (status) {
+        "Approved" -> GreenApprove.copy(alpha = 0.18f)
+        "Rejected" -> RedReject.copy(alpha = 0.18f)
+        else       -> PendingYellow.copy(alpha = 0.18f)
+    }
+    val textColor = when (status) {
+        "Approved" -> GreenApprove
+        "Rejected" -> RedReject
+        else       -> PendingYellow
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(bgColor)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) {
+        Text(
+            text = status,
+            color = textColor,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+// Shift icon helper — used in both screens
+fun shiftIcon(shift: String): String {
+    return when (shift) {
+        "Morning"   -> "🌅"
+        "Afternoon" -> "☀️"
+        "Night"     -> "🌙"
+        else        -> "🕐"
+    }
+}
+
+// Shift time helper — used in both screens
+fun shiftTime(shift: String): String {
+    return when (shift) {
+        "Morning"   -> "06:00 – 14:00"
+        "Afternoon" -> "14:00 – 22:00"
+        "Night"     -> "22:00 – 06:00"
+        else        -> ""
+    }
+}

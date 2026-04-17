@@ -1,0 +1,182 @@
+package com.lti.shiftsync.ui.screens.employee
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import com.lti.shiftsync.data.model.ShiftRequest
+import com.lti.shiftsync.data.model.User
+import com.lti.shiftsync.data.repository.RequestRepository
+import java.util.Calendar
+
+class RequestViewModel : ViewModel() {
+
+    private val repository = RequestRepository()
+
+    var currentUser by mutableStateOf<User?>(null)
+        private set
+
+    var selectedShift by mutableStateOf("")
+        private set
+
+    var selectedDate by mutableStateOf("")
+        private set
+
+    var reason by mutableStateOf("")
+        private set
+
+    var isLoading by mutableStateOf(false)
+        private set
+
+    var isSubmitted by mutableStateOf(false)
+        private set
+
+    var errorMessage by mutableStateOf("")
+        private set
+
+    var toastMessage by mutableStateOf("")
+        private set
+
+    init {
+        loadCurrentUser()
+    }
+
+    private fun loadCurrentUser() {
+        repository.getCurrentUser(
+            onSuccess = { user ->
+                currentUser   = user
+                selectedShift = ""
+            },
+            onFailure = { error ->
+                errorMessage = error
+            }
+        )
+    }
+
+    fun onShiftSelected(shift: String) {
+        selectedShift = shift
+        errorMessage  = ""
+    }
+
+    fun onDateChanged(date: String) {
+        selectedDate = date
+        errorMessage = ""
+    }
+
+    fun onReasonChanged(text: String) {
+        reason = text
+    }
+
+    fun clearToast() {
+        toastMessage = ""
+    }
+
+    // Check if date is today or future
+    // Date format: DD/MM/YYYY
+    private fun isDateValid(dateStr: String): Boolean {
+        return try {
+            val parts = dateStr.trim().split("/")
+            if (parts.size != 3) return false
+
+            val day   = parts[0].toInt()
+            val month = parts[1].toInt() - 1
+            val year  = parts[2].toInt()
+
+            val enteredDate = Calendar.getInstance()
+            enteredDate.set(year, month, day, 0, 0, 0)
+            enteredDate.set(Calendar.MILLISECOND, 0)
+
+            val today = Calendar.getInstance()
+            today.set(Calendar.HOUR_OF_DAY, 0)
+            today.set(Calendar.MINUTE, 0)
+            today.set(Calendar.SECOND, 0)
+            today.set(Calendar.MILLISECOND, 0)
+
+            !enteredDate.before(today)
+
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun submitRequest() {
+
+        // ── Validation ───────────────────────
+
+        // Check shift selected
+        if (selectedShift.isEmpty()) {
+            errorMessage = "Please select a desired shift"
+            return
+        }
+
+        // Check same shift
+        if (selectedShift == currentUser?.shift) {
+            errorMessage =
+                "Desired shift cannot be same as current"
+            return
+        }
+
+        // Check date entered
+        if (selectedDate.isEmpty()) {
+            toastMessage = "Please enter a date"
+            return
+        }
+
+        // Check date format DD/MM/YYYY
+        val parts = selectedDate.trim().split("/")
+        if (parts.size != 3 ||
+            parts[0].length != 2 ||
+            parts[1].length != 2 ||
+            parts[2].length != 4
+        ) {
+            toastMessage = "Invalid format! Use DD/MM/YYYY"
+            return
+        }
+
+        // Check date is not in past
+        if (!isDateValid(selectedDate)) {
+            toastMessage = "Cannot select a past date!"
+            return
+        }
+
+        // ── Check today's limit ───────────────
+        isLoading    = true
+        errorMessage = ""
+
+        // ✅ Check if employee already
+        // submitted a request today
+        repository.checkTodayRequest { alreadyRequested ->
+
+            if (alreadyRequested) {
+                isLoading    = false
+                toastMessage =
+                    "You can only submit 1 request per day!"
+                return@checkTodayRequest
+            }
+
+            // ── Submit ───────────────────────
+            val request = ShiftRequest(
+                employeeId   = currentUser?.uid   ?: "",
+                employeeName = currentUser?.name  ?: "",
+                team         = currentUser?.team  ?: "",
+                currentShift = currentUser?.shift ?: "",
+                desiredShift = selectedShift,
+                date         = selectedDate,
+                reason       = reason,
+                status       = "Pending"
+            )
+
+            repository.submitRequest(
+                request   = request,
+                onSuccess = {
+                    isLoading   = false
+                    isSubmitted = true
+                },
+                onFailure = { error ->
+                    isLoading    = false
+                    errorMessage = error
+                }
+            )
+        }
+    }
+}

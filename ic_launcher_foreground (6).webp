@@ -1,0 +1,63 @@
+package com.lti.shiftsync.ui.screens.employee
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import com.lti.shiftsync.data.model.ShiftRequest
+import com.lti.shiftsync.data.model.User
+import com.lti.shiftsync.data.repository.EmployeeRepository
+
+class EmployeeViewModel : ViewModel() {
+
+    // Repository is the ONLY data source
+    private val repository = EmployeeRepository()
+
+    // State that survives screen rotation
+    var user by mutableStateOf<User?>(null)
+        private set
+
+    var requests by mutableStateOf<List<ShiftRequest>>(
+        emptyList()
+    )
+        private set
+
+    var isLoading by mutableStateOf(true)
+        private set
+
+    var errorMessage by mutableStateOf("")
+        private set
+
+    init {
+        loadUser()
+        startRequestsListener()
+    }
+
+    // Load user via Repository
+    private fun loadUser() {
+        isLoading = true
+        repository.getUser(
+            onSuccess = { fetchedUser ->
+                user      = fetchedUser
+                isLoading = false
+            },
+            onFailure = { error ->
+                errorMessage = error
+                isLoading    = false
+            }
+        )
+    }
+
+    // Start real-time listener via Repository
+    private fun startRequestsListener() {
+        repository.listenToMyRequests { updatedList ->
+            requests = updatedList
+        }
+    }
+
+    fun logout() {
+        repository.logout()
+    }
+
+
+}

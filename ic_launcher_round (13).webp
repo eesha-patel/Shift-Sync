@@ -1,0 +1,409 @@
+package com.lti.shiftsync.ui.screens.manager
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lti.shiftsync.data.model.User
+import com.lti.shiftsync.ui.components.shiftIcon
+import com.lti.shiftsync.ui.theme.*
+
+@Composable
+fun RosterScreen(
+    onBack: () -> Unit,
+    viewModel: RosterViewModel = viewModel()
+) {
+    val isLoading      = viewModel.isLoading
+    val selectedShift  = viewModel.selectedShift
+    val filteredUsers  = viewModel.filteredUsers()
+
+    val morningCount   = viewModel.getUsersByShift("Morning").size
+    val afternoonCount = viewModel.getUsersByShift("Afternoon").size
+    val nightCount     = viewModel.getUsersByShift("Night").size
+
+    if (isLoading) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(appBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = Accent)
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(appBackground),
+        contentPadding = PaddingValues(bottom = 32.dp)
+    ) {
+
+        // ── Top Bar ──────────────────────────
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = 20.dp,
+                        vertical = 16.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Back button
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(appSurface)
+                        .clickable { onBack() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "←",
+                        color = appTextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(Modifier.width(16.dp))
+
+                Column(
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "Live Roster",
+                        color = appTextPrimary,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment =
+                            Alignment.CenterVertically,
+                        horizontalArrangement =
+                            Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(GreenApprove)
+                        )
+                        Text(
+                            text = "LIVE",
+                            color = GreenApprove,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        // ── Shift Total Cards ────────────────
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement =
+                    Arrangement.spacedBy(12.dp)
+            ) {
+                ShiftTotalCard(
+                    modifier = Modifier.weight(1f),
+                    shift = "Morning",
+                    count = morningCount,
+                    color = ShiftMorning
+                )
+                ShiftTotalCard(
+                    modifier = Modifier.weight(1f),
+                    shift = "Afternoon",
+                    count = afternoonCount,
+                    color = ShiftAfternoon
+                )
+                ShiftTotalCard(
+                    modifier = Modifier.weight(1f),
+                    shift = "Night",
+                    count = nightCount,
+                    color = ShiftNight
+                )
+            }
+        }
+
+        // ── Filter Tabs ──────────────────────
+        item {
+            Spacer(Modifier.height(20.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement =
+                    Arrangement.spacedBy(10.dp)
+            ) {
+                listOf("Morning", "Afternoon", "Night")
+                    .forEach { shift ->
+
+                        val isSelected = shift == selectedShift
+                        val shiftColor = when (shift) {
+                            "Morning"   -> ShiftMorning
+                            "Afternoon" -> ShiftAfternoon
+                            else        -> ShiftNight
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected)
+                                        shiftColor.copy(alpha = 0.2f)
+                                    else appSurface
+                                )
+                                .clickable {
+                                    viewModel.onShiftSelected(shift)
+                                }
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment =
+                                    Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = shiftIcon(shift),
+                                    fontSize = 18.sp
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = shift,
+                                    color = if (isSelected)
+                                        shiftColor
+                                    else appTextMuted,
+                                    fontSize = 11.sp,
+                                    fontWeight =
+                                        if (isSelected)
+                                            FontWeight.Bold
+                                        else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        // ── Section Header ───────────────────
+        item {
+            val headerColor = when (selectedShift) {
+                "Morning"   -> ShiftMorning
+                "Afternoon" -> ShiftAfternoon
+                else        -> ShiftNight
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 8.dp),
+                horizontalArrangement =
+                    Arrangement.SpaceBetween,
+                verticalAlignment =
+                    Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment =
+                        Alignment.CenterVertically,
+                    horizontalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(headerColor)
+                    )
+                    Text(
+                        text = "$selectedShift Shift",
+                        color = headerColor,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            headerColor.copy(alpha = 0.15f)
+                        )
+                        .padding(
+                            horizontal = 10.dp,
+                            vertical = 3.dp
+                        )
+                ) {
+                    Text(
+                        text = "${filteredUsers.size} staff",
+                        color = headerColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        // ── User List ────────────────────────
+        if (filteredUsers.isEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = 20.dp,
+                            vertical = 4.dp
+                        )
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(appSurface)
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No staff on $selectedShift shift",
+                        color = appTextMuted,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        } else {
+            items(filteredUsers) { user ->
+                UserRosterRow(
+                    user = user,
+                    shiftColor = when (selectedShift) {
+                        "Morning"   -> ShiftMorning
+                        "Afternoon" -> ShiftAfternoon
+                        else        -> ShiftNight
+                    }
+                )
+            }
+        }
+    }
+}
+
+// ── Shift Total Card ─────────────────────────────
+@Composable
+fun ShiftTotalCard(
+    modifier: Modifier = Modifier,
+    shift: String,
+    count: Int,
+    color: Color
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(appSurface)
+            .padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = shiftIcon(shift), fontSize = 20.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "$count",
+            color = color,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+            text = shift,
+            color = appTextMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+// ── User Roster Row ──────────────────────────────
+@Composable
+fun UserRosterRow(
+    user: User,
+    shiftColor: Color
+) {
+    val initials = user.name
+        .split(" ")
+        .mapNotNull { it.firstOrNull()?.toString() }
+        .take(2)
+        .joinToString("")
+
+    val timeRange = when (user.shift) {
+        "Morning"   -> "06:00 – 14:00"
+        "Afternoon" -> "14:00 – 22:00"
+        "Night"     -> "22:00 – 06:00"
+        else        -> ""
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(appSurface)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(shiftColor.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = initials,
+                    color = shiftColor,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            Column {
+                Text(
+                    text = user.name,
+                    color = appTextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = user.team,
+                    color = appTextMuted,
+                    fontSize = 11.sp
+                )
+            }
+        }
+
+        Text(
+            text = timeRange,
+            color = shiftColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}

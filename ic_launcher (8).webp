@@ -1,0 +1,431 @@
+package com.lti.shiftsync.ui.screens.employee
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lti.shiftsync.ui.components.ShiftBadge
+import com.lti.shiftsync.ui.components.shiftIcon
+import com.lti.shiftsync.ui.components.shiftTime
+import com.lti.shiftsync.ui.theme.*
+
+@Composable
+fun RequestFormScreen(
+    onSubmitSuccess: () -> Unit,
+    onCancel: () -> Unit,
+    viewModel: RequestViewModel = viewModel()
+) {
+    val context       = LocalContext.current
+    val currentUser   = viewModel.currentUser
+    val selectedShift = viewModel.selectedShift
+    val selectedDate  = viewModel.selectedDate
+    val reason        = viewModel.reason
+    val isLoading     = viewModel.isLoading
+    val isSubmitted   = viewModel.isSubmitted
+    val errorMessage  = viewModel.errorMessage
+    val toastMessage  = viewModel.toastMessage
+
+    // Navigate back when submitted
+    LaunchedEffect(isSubmitted) {
+        if (isSubmitted) onSubmitSuccess()
+    }
+
+    // Show Toast when toastMessage changes
+    LaunchedEffect(toastMessage) {
+        if (toastMessage.isNotEmpty()) {
+            Toast.makeText(
+                context,
+                toastMessage,
+                Toast.LENGTH_SHORT
+            ).show()
+            viewModel.clearToast()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(appBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp)
+    ) {
+
+        // ── Top Bar ──────────────────────────
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(appSurface)
+                    .clickable { onCancel() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "←",
+                    color = appTextPrimary,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(Modifier.width(16.dp))
+
+            Text(
+                text = "Shift Request",
+                color = appTextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // ── Section: Current Shift ────────────
+        Text(
+            text = "YOUR CURRENT SHIFT",
+            color = appTextMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(appSurface)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = shiftIcon(currentUser?.shift ?: ""),
+                    fontSize = 26.sp
+                )
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = currentUser?.shift ?: "Loading...",
+                        color = appTextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                    Text(
+                        text = shiftTime(currentUser?.shift ?: ""),
+                        color = appTextMuted,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            // Locked label
+            Text(
+                text = "LOCKED",
+                color = appTextMuted,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(appBackground)
+                    .padding(
+                        horizontal = 8.dp,
+                        vertical = 4.dp
+                    )
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // ── Section: Pick Desired Shift ───────
+        Text(
+            text = "SELECT DESIRED SHIFT",
+            color = appTextMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            listOf("Morning", "Afternoon", "Night")
+                .forEach { shift ->
+
+                    val isCurrentShift =
+                        shift == currentUser?.shift
+                    val isSelected =
+                        shift == selectedShift
+                    val shiftColor = when (shift) {
+                        "Morning"   -> ShiftMorning
+                        "Afternoon" -> ShiftAfternoon
+                        else        -> ShiftNight
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (isCurrentShift)
+                                    appSurface.copy(alpha = 0.4f)
+                                else if (isSelected)
+                                    shiftColor.copy(alpha = 0.15f)
+                                else
+                                    appSurface
+                            )
+                            .border(
+                                width = if (isSelected) 2.dp
+                                else 1.dp,
+                                color = if (isSelected)
+                                    shiftColor
+                                else if (isCurrentShift)
+                                    appTextMuted.copy(alpha = 0.2f)
+                                else
+                                    appBorder,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable {
+                                if (!isCurrentShift) {
+                                    viewModel.onShiftSelected(shift)
+                                }
+                            }
+                            .padding(vertical = 14.dp),
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = shiftIcon(shift),
+                            fontSize = 22.sp
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = shift,
+                            color = if (isCurrentShift)
+                                appTextMuted
+                            else if (isSelected)
+                                shiftColor
+                            else
+                                appTextPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = when (shift) {
+                                "Morning"   -> "06–14"
+                                "Afternoon" -> "14–22"
+                                else        -> "22–06"
+                            },
+                            color = appTextMuted,
+                            fontSize = 9.sp
+                        )
+                    }
+                }
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // ── Section: Date ─────────────────────
+        Text(
+            text = "DATE REQUIRED",
+            color = appTextMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = selectedDate,
+            onValueChange = { viewModel.onDateChanged(it) },
+            placeholder = {
+                Text(
+                    "DD/MM/YYYY",
+                    color = appTextMuted
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor      = Accent,
+                unfocusedBorderColor    = appBorder,
+                focusedTextColor        = appTextPrimary,
+                unfocusedTextColor      = appTextPrimary,
+                cursorColor             = Accent,
+                focusedContainerColor   = appSurface,
+                unfocusedContainerColor = appSurface
+            )
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        // ── Section: Reason ───────────────────
+        Text(
+            text = "REASON (OPTIONAL)",
+            color = appTextMuted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = reason,
+            onValueChange = { viewModel.onReasonChanged(it) },
+            placeholder = {
+                Text(
+                    "Why do you need this change?",
+                    color = appTextMuted
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(110.dp),
+            shape = RoundedCornerShape(14.dp),
+            maxLines = 4,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor      = Accent,
+                unfocusedBorderColor    = appBorder,
+                focusedTextColor        = appTextPrimary,
+                unfocusedTextColor      = appTextPrimary,
+                cursorColor             = Accent,
+                focusedContainerColor   = appSurface,
+                unfocusedContainerColor = appSurface
+            )
+        )
+
+        Spacer(Modifier.height(24.dp))
+
+        // ── Request Preview ───────────────────
+        if (selectedShift.isNotEmpty()) {
+            Text(
+                text = "REQUEST PREVIEW",
+                color = appTextMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(appSurface)
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShiftBadge(currentUser?.shift ?: "")
+                Text(
+                    text = "  →  ",
+                    color = appTextMuted,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                ShiftBadge(selectedShift)
+            }
+
+            Spacer(Modifier.height(24.dp))
+        }
+
+        // ── Error message ─────────────────────
+        if (errorMessage.isNotEmpty()) {
+            Text(
+                text = errorMessage,
+                color = RedReject,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+
+        // ── Submit Button ─────────────────────
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(
+                    if (isLoading)
+                        Accent.copy(alpha = 0.5f)
+                    else Accent
+                )
+                .clickable {
+                    if (!isLoading) {
+                        viewModel.submitRequest()
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = "Submit Request →",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // ── Cancel Button ─────────────────────
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(appSurface)
+                .clickable { onCancel() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Cancel",
+                color = appTextMuted,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
+            )
+        }
+
+        Spacer(Modifier.height(32.dp))
+    }
+}

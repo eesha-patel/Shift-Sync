@@ -1,0 +1,80 @@
+package com.lti.shiftsync.ui.screens.manager
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import com.lti.shiftsync.data.model.ShiftRequest
+import com.lti.shiftsync.data.repository.ManagerRepository
+
+class ManagerViewModel : ViewModel() {
+
+    private val repository = ManagerRepository()
+
+    var allRequests by mutableStateOf<List<ShiftRequest>>(
+        emptyList()
+    )
+        private set
+
+    var selectedTab by mutableStateOf("Pending")
+        private set
+
+    var feedbackMessage by mutableStateOf("")
+        private set
+
+    init {
+        startListening()
+    }
+
+    private fun startListening() {
+        // ✅ Now filters by manager's team
+        repository.listenToTeamRequests { list ->
+            allRequests = list
+        }
+    }
+
+    fun onTabSelected(tab: String) {
+        selectedTab = tab
+    }
+
+    fun filteredRequests(): List<ShiftRequest> {
+        return if (selectedTab == "All") allRequests
+        else allRequests.filter {
+            it.status == selectedTab
+        }
+    }
+
+    fun approveRequest(request: ShiftRequest) {
+        repository.approveRequest(
+            requestId    = request.requestId,
+            employeeId   = request.employeeId,
+            desiredShift = request.desiredShift,
+            onSuccess = {
+                feedbackMessage = "✅ Request Approved"
+            },
+            onFailure = { error ->
+                feedbackMessage = "Error: $error"
+            }
+        )
+    }
+
+    fun rejectRequest(requestId: String) {
+        repository.rejectRequest(
+            requestId = requestId,
+            onSuccess = {
+                feedbackMessage = "❌ Request Rejected"
+            },
+            onFailure = { error ->
+                feedbackMessage = "Error: $error"
+            }
+        )
+    }
+
+    fun clearFeedback() {
+        feedbackMessage = ""
+    }
+
+    fun logout() {
+        repository.logout()
+    }
+}

@@ -1,0 +1,46 @@
+package com.lti.shiftsync.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
+private val DarkColorScheme = darkColorScheme(
+    primary      = Accent,
+    background   = Navy,
+    surface      = NavyLight,
+    onPrimary    = Color.White,
+    onBackground = TextPrimary,
+    onSurface    = TextPrimary,
+    secondary    = NavyLight,
+    onSecondary  = TextMuted
+)
+
+private val LightColorScheme = lightColorScheme(
+    primary      = Accent,
+    background   = LightBackground,
+    surface      = LightSurface,
+    onPrimary    = Color.White,
+    onBackground = LightTextPrimary,
+    onSurface    = LightTextPrimary,
+    secondary    = LightBorder,
+    onSecondary  = LightTextMuted
+)
+
+@Composable
+fun ShiftSyncTheme(
+    content: @Composable () -> Unit
+) {
+    // Uses global ThemeState
+    val colorScheme = if (ThemeState.isDark)
+        DarkColorScheme
+    else
+        LightColorScheme
+
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography  = Typography,
+        content     = content
+    )
+}

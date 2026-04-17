@@ -1,0 +1,25 @@
+package com.lti.shiftsync.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// ── Shared Colors (same in both themes) ──────────
+val Accent          = Color(0xFF4F6EF7)
+val ShiftMorning    = Color(0xFFF59E0B)
+val ShiftAfternoon  = Color(0xFF3B82F6)
+val ShiftNight      = Color(0xFF8B5CF6)
+val GreenApprove    = Color(0xFF22C55E)
+val RedReject       = Color(0xFFEF4444)
+val PendingYellow   = Color(0xFFFFC107)
+
+// ── Dark Theme ────────────────────────────────────
+val Navy            = Color(0xFF0F172A)
+val NavyLight       = Color(0xFF1E293B)
+val TextPrimary     = Color(0xFFE8ECFF)
+val TextMuted       = Color(0xFF94A3B8)
+
+// ── Light Theme ───────────────────────────────────
+val LightBackground = Color(0xFFF1F5F9)
+val LightSurface    = Color(0xFFFFFFFF)
+val LightBorder     = Color(0xFFE2E8F0)
+val LightTextPrimary= Color(0xFF0F172A)
+val LightTextMuted  = Color(0xFF64748B)

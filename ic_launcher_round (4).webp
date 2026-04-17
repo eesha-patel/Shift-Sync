@@ -1,0 +1,379 @@
+package com.lti.shiftsync.ui.screens.auth
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.R
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lti.shiftsync.ui.theme.*
+
+@Composable
+fun LoginScreen(
+    onLoginSuccess: (String) -> Unit
+) {
+    val viewModel: AuthViewModel = viewModel()
+    val state by viewModel.state.collectAsState()
+
+    var email       by remember { mutableStateOf("") }
+    var password    by remember { mutableStateOf("") }
+    var showPass    by remember { mutableStateOf(false) }
+    var selectedRole by remember { mutableStateOf("Employee") }
+
+    // Navigate when login succeeds
+    LaunchedEffect(state) {
+        when (state) {
+            is AuthViewModel.AuthState.EmployeeSuccess ->
+                onLoginSuccess("employee")
+            is AuthViewModel.AuthState.ManagerSuccess ->
+                onLoginSuccess("manager")
+            else -> {}
+        }
+    }
+
+    // Gold gradient brush — used for logo + button
+    val goldGradient = Brush.linearGradient(
+        listOf(
+            Color(0xFFD4A853),
+            Color(0xFFE8C070)
+        )
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF070B12))
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+
+        // ── App Logo ──────────────────────────
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(goldGradient),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "S",
+                color = Color(0xFF070B12),
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+
+
+        Spacer(Modifier.height(14.dp))
+
+        // ── App Name ──────────────────────────
+        Text(
+            text = "ShiftSync",
+            color = Color.White,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+
+        Text(
+            text = "SHIFT MANAGEMENT",
+            color = Color(0xFF94A3B8),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 2.sp
+        )
+
+        Spacer(Modifier.height(28.dp))
+
+        // ── Glass Card ────────────────────────
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF111827))
+                .border(
+                    1.dp,
+                    Color(0xFF1E293B),
+                    RoundedCornerShape(20.dp)
+                )
+                .padding(20.dp)
+        ) {
+
+            // Welcome text
+            Text(
+                text = "Welcome",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            // ── Email Field ───────────────────
+            Text(
+                text = "EMAIL ADDRESS",
+                color = Color(0xFF94A3B8),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                placeholder = {
+                    Text(
+                        "your@email.com",
+                        color = Color(0xFF94A3B8)
+                    )
+                },
+                leadingIcon = {
+                    Text(
+                        "✉",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 16.sp,
+                        modifier = Modifier.padding(
+                            start = 4.dp
+                        )
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor      = Color(0xFFD4A853),
+                    unfocusedBorderColor    = Color(0xFF1E293B),
+                    focusedTextColor        = Color.White,
+                    unfocusedTextColor      = Color.White,
+                    cursorColor             = Color(0xFFD4A853),
+                    focusedContainerColor   = Color(0xFF1E293B),
+                    unfocusedContainerColor = Color(0xFF1E293B)
+                )
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            // ── Password Field ────────────────
+            Text(
+                text = "PASSWORD",
+                color = Color(0xFF94A3B8),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                placeholder = {
+                    Text(
+                        "••••••••••",
+                        color = Color(0xFF94A3B8)
+                    )
+                },
+                leadingIcon = {
+                    Text(
+                        "🔒",
+                        fontSize = 14.sp,
+                        modifier = Modifier.padding(
+                            start = 4.dp
+                        )
+                    )
+                },
+                visualTransformation =
+                    if (showPass)
+                        VisualTransformation.None
+                    else
+                        PasswordVisualTransformation(),
+                trailingIcon = {
+                    Text(
+                        text = if (showPass) "Hide" else "Show",
+                        color = Color(0xFFD4A853),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clickable {
+                                showPass = !showPass
+                            }
+                            .padding(end = 8.dp)
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor      = Color(0xFFD4A853),
+                    unfocusedBorderColor    = Color(0xFF1E293B),
+                    focusedTextColor        = Color.White,
+                    unfocusedTextColor      = Color.White,
+                    cursorColor             = Color(0xFFD4A853),
+                    focusedContainerColor   = Color(0xFF1E293B),
+                    unfocusedContainerColor = Color(0xFF1E293B)
+                )
+            )
+
+            // Forgot password
+            Text(
+                text = "Forgot password?",
+                color = Color(0xFFD4A853),
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                textAlign = TextAlign.End
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            // ── Role Toggle ───────────────────
+            Text(
+                text = "ROLE",
+                color = Color(0xFF94A3B8),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    Arrangement.spacedBy(10.dp)
+            ) {
+                listOf("Employee", "Manager")
+                    .forEach { role ->
+
+                        val isSelected = role == selectedRole
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (isSelected)
+                                        goldGradient
+                                    else
+                                        Brush.linearGradient(
+                                            listOf(
+                                                Color(0xFF1E293B),
+                                                Color(0xFF1E293B)
+                                            )
+                                        )
+                                )
+                                .border(
+                                    width = if (isSelected) 0.dp
+                                    else 1.dp,
+                                    color = Color(0xFF1E293B),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable {
+                                    selectedRole = role
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = role,
+                                color = if (isSelected)
+                                    Color(0xFF070B12)
+                                else
+                                    Color(0xFF94A3B8),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // ── Sign In Button ────────────────
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        if (state is AuthViewModel.AuthState.Loading)
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFFD4A853)
+                                        .copy(alpha = 0.5f),
+                                    Color(0xFFD4A853)
+                                        .copy(alpha = 0.5f)
+                                )
+                            )
+                        else goldGradient
+                    )
+                    .clickable(
+                        enabled = state !is
+                                AuthViewModel.AuthState.Loading
+                    ) {
+                        viewModel.login(email, password, selectedRole)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                if (state is AuthViewModel.AuthState.Loading) {
+                    CircularProgressIndicator(
+                        color = Color(0xFF070B12),
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Sign In  →",
+                        color = Color(0xFF070B12),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            text = "New employee? Contact HR",
+            color = Color(0xFF94A3B8),
+            fontSize = 12.sp
+        )
+
+        // ── Error Message ─────────────────────
+        if (state is AuthViewModel.AuthState.Error) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = (state as AuthViewModel.AuthState.Error)
+                    .message,
+                color = Color(0xFFEF4444),
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}

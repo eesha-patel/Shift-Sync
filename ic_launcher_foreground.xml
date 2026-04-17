@@ -1,0 +1,150 @@
+package com.lti.shiftsync
+
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.lti.shiftsync.ui.navigation.Routes
+import com.lti.shiftsync.ui.screens.auth.LoginScreen
+import com.lti.shiftsync.ui.screens.employee.HomeScreen
+import com.lti.shiftsync.ui.screens.employee.RequestFormScreen
+import com.lti.shiftsync.ui.screens.manager.ManagerDashboard
+import com.lti.shiftsync.ui.screens.manager.RosterScreen
+import com.lti.shiftsync.ui.theme.Navy
+import com.lti.shiftsync.ui.theme.ShiftSyncTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            enableEdgeToEdge()
+
+            ShiftSyncTheme {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                    color = Navy
+                ) {
+                    ShiftSyncApp()
+                }
+
+            }
+        }
+    }
+}
+
+
+@Composable
+fun ShiftSyncApp() {
+
+    // rememberNavController survives recomposition
+    // NavHost manages back stack automatically
+    val navController = rememberNavController()
+
+    NavHost(
+        navController = navController,
+        startDestination = Routes.LOGIN
+    ) {
+
+        // ── Screen 1: Login ──────────────────
+        composable(Routes.LOGIN) {
+            LoginScreen(
+                onLoginSuccess = { role ->
+                    if (role == "manager") {
+                        navController.navigate(
+                            Routes.MANAGER_DASHBOARD
+                        ) {
+                            // Remove login from back stack
+                            // so back button doesn't go
+                            // back to login
+                            popUpTo(Routes.LOGIN) {
+                                inclusive = true
+                            }
+                        }
+                    } else {
+                        navController.navigate(
+                            Routes.EMPLOYEE_HOME
+                        ) {
+                            popUpTo(Routes.LOGIN) {
+                                inclusive = true
+                            }
+                        }
+                    }
+                }
+            )
+        }
+
+        // ── Screen 2: Employee Home ──────────
+        composable(Routes.EMPLOYEE_HOME) {
+            HomeScreen(
+                onRequestShiftChange = {
+                    navController.navigate(
+                        Routes.REQUEST_FORM
+                    )
+                },
+                onLogout = {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(0) {
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+        }
+
+        // ── Screen 3: Request Form ───────────
+        // Member 3 will build this screen
+        composable(Routes.REQUEST_FORM) {
+            RequestFormScreen(
+                onSubmitSuccess = {
+                    navController.popBackStack()
+                },
+                onCancel = {
+                    navController.popBackStack()
+                }
+            )
+
+        }
+
+        // ── Screen 4: Manager Dashboard ──────
+        // Member 4 will build this screen
+        composable(Routes.MANAGER_DASHBOARD) {
+            ManagerDashboard(
+                onViewRoster = {
+                    navController.navigate(Routes.ROSTER_VIEW)
+                },
+                onLogout = {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(0) {
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+        }
+
+        // ── Screen 5: Roster View ────────────
+        // Member 5 will build this screen
+        composable(Routes.ROSTER_VIEW) {
+            RosterScreen(
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+    }
+}

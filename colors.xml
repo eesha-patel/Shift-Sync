@@ -1,0 +1,40 @@
+package com.lti.shiftsync.ui.screens.manager
+
+import androidx.compose.runtime.*
+import androidx.lifecycle.ViewModel
+import com.lti.shiftsync.data.model.User
+import com.lti.shiftsync.data.repository.RosterRepository
+
+class RosterViewModel : ViewModel() {
+
+    private val repository = RosterRepository()
+
+    var allUsers by mutableStateOf<List<User>>(emptyList())
+        private set
+
+    var isLoading by mutableStateOf(true)
+        private set
+
+    var selectedShift by mutableStateOf("Morning")
+        private set
+
+    init { startListening() }
+
+    private fun startListening() {
+        // ✅ Only loads manager's team users
+        repository.listenToTeamUsers { list ->
+            allUsers  = list
+            isLoading = false
+        }
+    }
+
+    fun onShiftSelected(shift: String) {
+        selectedShift = shift
+    }
+
+    fun filteredUsers(): List<User> =
+        allUsers.filter { it.shift == selectedShift }
+
+    fun getUsersByShift(shift: String): List<User> =
+        allUsers.filter { it.shift == shift }
+}

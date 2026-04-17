@@ -1,0 +1,46 @@
+package com.lti.shiftsync.data.repository
+
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.lti.shiftsync.data.model.User
+
+class RosterRepository {
+
+    private val db   = FirebaseFirestore.getInstance()
+    private val auth = FirebaseAuth.getInstance()
+
+    // ✅ Only fetch users from manager's team
+    fun listenToTeamUsers(
+        onUpdate: (List<User>) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid ?: return
+
+        // Step 1 — Get manager's team
+        db.collection("users")
+            .document(uid)
+            .get()
+            .addOnSuccessListener { doc ->
+                val managerTeam = doc.getString("team")
+                    ?: return@addOnSuccessListener
+
+                // Step 2 — Listen to users
+                // in same team only
+                db.collection("users")
+                    .whereEqualTo("team", managerTeam)
+                    .whereEqualTo("role", "employee")
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null ||
+                            snapshot == null
+                        ) return@addSnapshotListener
+
+                        val list = snapshot.documents
+                            .mapNotNull { d ->
+                                d.toObject(User::class.java)
+                                    ?.copy(uid = d.id)
+                            }
+
+                        onUpdate(list)
+                    }
+            }
+    }
+}

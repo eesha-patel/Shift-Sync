@@ -1,0 +1,9 @@
+package com.lti.shiftsync.ui.navigation
+
+object Routes {
+    const val LOGIN            = "login"
+    const val EMPLOYEE_HOME    = "employee_home"
+    const val REQUEST_FORM     = "request_form"
+    const val MANAGER_DASHBOARD = "manager_dashboard"
+    const val ROSTER_VIEW      = "roster_view"
+}

@@ -1,0 +1,69 @@
+package com.lti.shiftsync.ui.screens.auth
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lti.shiftsync.data.model.User
+import com.lti.shiftsync.data.repository.AuthRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+class AuthViewModel : ViewModel() {
+    private val repo = AuthRepository()
+
+    sealed class AuthState {
+        object Idle : AuthState()
+        object Loading : AuthState()
+        data class EmployeeSuccess(val user: User) : AuthState()
+        data class ManagerSuccess(val user: User) : AuthState()
+        data class Error(val message: String) : AuthState()
+    }
+
+    private val _state = MutableStateFlow<AuthState>(AuthState.Idle)
+    val state: StateFlow<AuthState> = _state
+
+
+    fun login(email: String, password: String, selectedRole: String) {
+        if (email.isEmpty() || password.isEmpty()) {
+            _state.value =
+                AuthState.Error("Please fill all fields")
+            return
+        }
+        viewModelScope.launch {
+            _state.value = AuthState.Loading
+            repo.login(email, password).fold(
+                onSuccess = { user ->
+
+                    // ✅ Check if selected role matches
+                    // actual role in Firestore
+                    val actualRole = user.role  // "manager" or "employee"
+                    val selected   = selectedRole.lowercase()
+
+                    if (actualRole != selected) {
+                        // Role mismatch — sign out and show error
+                        repo.logout()
+                        _state.value = AuthState.Error(
+                            if (selected == "manager")
+                                "These are not manager credentials"
+                            else
+                                "These are not employee credentials"
+                        )
+                        return@fold
+                    }
+
+                    // Role matches — proceed
+                    _state.value =
+                        if (actualRole == "manager")
+                            AuthState.ManagerSuccess(user)
+                        else
+                            AuthState.EmployeeSuccess(user)
+                },
+                onFailure = {
+                    _state.value = AuthState.Error(
+                        it.message ?: "Login failed"
+                    )
+                }
+            )
+        }
+    }
+}
